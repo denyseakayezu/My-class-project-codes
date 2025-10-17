@@ -1,0 +1,674 @@
+---
+title: "Statistical Methods for Malaria"
+subtitle: "Assigment - Week 2"
+author: "Denyse Akayezu"
+date: "`r format(Sys.time(), '%d %B, %Y')`" 
+header-includes:
+  - \usepackage{xcolor} 
+  - \usepackage{fancyhdr} 
+  - \pagestyle{fancy}
+  - \fancyhf{}
+  - \fancyhead[L]{Assignment 2}
+  - \fancyfoot[R]{Denyse Akayezu} 
+  - \fancyfoot[C]{\thepage}
+  - \fancyfoot[L]{\includegraphics[width =.2\textwidth]{LOGO.png}} 
+  - \usepackage[T1]{fontenc}
+  - \usepackage{titling} 
+  - \pretitle{\begin{center}
+    \LARGE\includegraphics[width=5cm]{LOGO.PNG}\\[\bigskipamount]}
+  - \posttitle{\end{center}}
+  - \usepackage{float} 
+  - \floatplacement{figure}{H}
+  - \setcounter{secnumdepth}{3}  
+geometry: margin=1in
+mainfont: libertine
+urlcolor: blue
+output:
+  pdf_document:
+    latex_engine: pdflatex
+    number_sections: false
+    extra_dependencies: ["calrsfs", "hyperref", "xcolor", "bbm", "tcolorbox"]
+toc: no
+toc_depth: 3
+toc-title: Table of Contents
+lot: false
+---
+\newpage
+
+\tableofcontents  
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, fig.align = 'center', fig.width=7, fig.height=5, 
+                      message = FALSE, warning = FALSE, comment = FALSE)
+
+```
+
+\newpage
+
+# Instructions 
+
+Solve the exercises below by providing R code inside code chunks, and the rest outside the code chunks. Submit both the RMarkdown (.Rmd) file and the resulting pdf file.
+
+\textbf{This coding assignment} is your chance to showcase your critical thinking and programming skills \textbf{without the aid of AI tools}. \textit{\textbf{Any suspicion of AI usage will lead to a failing grade}}. \textbf{Your success as a} disease \textbf{modeler} relies on \textbf{your ability to think critically and solve problems independently}. Embrace this genuine learning and growth opportunity, and enthusiastically tackle the challenge!
+
+# Packages
+
+Load all the packages and libraries that will be used for all the tasks in the assignment.
+```{r, echo=TRUE}
+library(tidyverse)
+library(knitr)
+library(kableExtra)
+library(deSolve)
+library(tinytex)
+library(dplyr)
+```
+
+
+# Task Description
+
+Politicians are starting to worry about this emerging disease (rightly so, as it is believed that the fall of Atlantis is due to their attempt to stop the spread of this disease). Therefore, you have to act quickly! They ask you to help them develop a model that will help them understand the dynamic of the ZYMB virus before it expands throughout the country. To do this, you have to simulate the dynamic of transmission.
+
+
+This disease seems to transform his victims into zombies. They noticed that the susceptible individuals could be infected by a zombie either by being defeated by a zombie during an attack (rate of $\beta = \frac{1}{5}$) or by being bitten by an infected tick (rate = m = 0.005). Once exposed to the virus, individuals do not transform immediately. They are asymptomatic (compartment E) for 12 hours (rate = P = $\frac{1}{12}$), then switch to a zombie state (compartment z). The transformation is permanent. Compartment D includes individuals that didn’t survived a zombie attack. They stay there for about 10 hours and then resuscitate to become a zombie with a rate of R = $\frac{1}{20}$.
+
+
+A tick can be infected by feeding on a zombie (rate n = 0.004). It will be assumed that once a tick is infected, they do not survive very long with "U" as a parameter (20 hours, long enough to bite someone). Therefore, new zombies can only come from these three sources:
+
+(1) The rise of the deceased from compartment D (rate = b)
+(2) Susceptible who "lost" a fight with a zombie (rate = k)
+(3) Susceptible which have been bitten by an infected tick (rate = m)
+
+They also noticed that the zombies did not attack the other zombies. It seems an individual can avoid zombification by an altercation at a particular level (K = $\frac{1}{15}$). This can be done by beheading the zombies or destroying their brains because a remedy has not yet been developed.
+
+Let us assume that the country has a population of N=800,000, and the tick population is Tq = 2 million. At the start of the simulation, we have these conditions, i.e., at a time equal to zero: 
+
+a.	500 humans are exposed
+b.	Zero zombies are detected
+c.	All the ticks are susceptible
+
+
+# Questions
+
+1.	Using a flow diagram, schematically represent the ZYMB transmission system in the populations. You will consider that an infected individual does not become infectious immediately.
+
+
+```{r}
+
+tinytex::tlmgr("update --self")
+
+
+```
+
+
+
+
+
+```{r}
+knitr::include_graphics("C:/Users/HP EliteBook/Desktop/MM/Model1.png")
+```
+
+
+##2.	Explain the differential equations system defining the model.
+
+```{r}
+
+# Load necessary libraries
+library(xtable)  # For LaTeX table formatting
+
+# Define the parameters table
+cat("\n### Model Parameters and Definitions\n\n")  # Caption as a section title
+parameters <- data.frame(
+  Parameter = c("S", "E", "Z", "D", "S_T", "I_T",
+                "beta", "k", "m", "P", "R", "n", "U", "K"),
+  Definition = c(
+    "Number of susceptible individuals (humans)",
+    "Number of exposed individuals (humans)",
+    "Number of zombies",
+    "Number of deceased individuals",
+    "Number of susceptible ticks",
+    "Number of infected ticks",
+    "Rate of zombie attacks (probability of a zombie attacking a susceptible person)",
+    "Fraction of susceptible individuals who become exposed",
+    "Rate of tick bites (probability that a tick bites a susceptible individual)",
+    "Rate of exposed individuals becoming zombies",
+    "Rate of deceased individuals resuscitating as zombies",
+    "Rate of ticks becoming infected (ticks become infected from contact with zombies)",
+    "Rate of infected ticks dying",
+    "Rate of zombie destruction (how quickly zombies are eliminated)"
+  )
+)
+
+
+
+print(parameters)
+
+
+```
+
+
+
+
+The differential equations of zymb model
+$$
+\frac{dS}{dt} = -\beta k S\frac{Z}{N}-\beta (1 - k) S\frac{Z }{N} - m S \frac{I_T}{T1} 
+$$
+
+$$
+\frac{dE}{dt} = \beta k S \frac{Z}{N} + m S \frac{I_T}{T_1} - P E
+$$
+
+$$ 
+\frac{dZ}{dt} = P E + R D - K Z\\
+$$
+
+$$ 
+\frac{dD}{dt} = \beta (1 - k) S\frac{Z }{N}- R D\\
+$$
+
+$$
+\frac{dS_T}{dt} = -n S_T \frac{Z }{N} \\
+$$
+
+$$ 
+\frac{dI_T}{dt} = n S_T\frac{Z }{N} - \frac{ I_T}{U} 
+$$
+
+
+
+3. Use a deterministic approach to simulate the epidemic that would follow the introduction of 10 zombies.
+
+
+```{r}
+
+rm(list=ls())
+
+# Define the differential equations model
+zymb_model <- function(time, x, parms) {
+N=800000
+T1=2000000
+# stare variables
+S<- x[1]
+E<- x[2]
+Z<- x[3]
+D<- x[4]
+S_T<- x[5]
+ I_T<-x[6]
+  N = S + E + Z + D
+    T1 = S_T + I_T
+# parameters
+ beta= parms["beta"] 
+  k  = parms["k"] 
+  m = parms["m"] 
+  P = parms["P"] 
+  R=parms["R"] 
+  n=parms["n"] 
+  U=parms["U"]  
+  K=parms["K"]
+
+   
+    dS <- -beta * (1 - k) * (S * Z )/ N -(beta * k * S * Z) / N - (m * S * I_T) / T1
+  dE <- (beta * k * S * Z) / N + (m * S * I_T) / T1 - (P * E)
+  dZ <- (P * E) + (R * D) - (K * S * Z) / N
+  dD <- (beta * (1 - k) * S * Z) / N - (R * D)
+  dS_T <- (-n * Z *  S_T )/ N  
+  dI_T <- (n * Z *  S_T) / N - I_T/U
+    
+  list(c(dS, dE, dZ, dD, dS_T, dI_T))
+  }
+# Simulation function
+simulate_mod <- function(parameters) {
+  parms =c(parameters["beta"],
+            parameters["k"],
+            parameters["m"],
+            parameters["P"],
+            parameters["R"],
+            parameters["n"],
+            parameters["U"],
+            parameters["K"])
+  # Initial conditions
+initial_conditions <- c(
+  S = 799490,    # Susceptible individuals
+  E = 500,       # Exposed individuals
+  Z = 10,        # Zombies
+  D = 0,         # Deceased individuals
+  S_T = 2000000, # Susceptible ticks
+  I_T = 0        # Infected ticks
+)
+  
+  times <- seq(0, 365, by = 1)  # Time from 0 to 365 days
+  output <- ode(y = initial_conditions, times = times, func = zymb_model, parms = parameters) %>% 
+  as_tibble()
+  names(output)=c("S","E","Z","D"," S_T","I_T")
+  # Convert output to a data frame
+  result <- as.data.frame(output)
+  return(output)
+}
+
+# Define parameters
+parameters <- c(
+  beta = 1/5,    # Rate of zombie attacks
+  k = 1/15,       # Fraction of susceptible individuals who become exposed
+  m = 0.005,     # Rate of tick bites
+  P = 1/12,      # Rate of exposed individuals becoming zombies
+  R = 1/10,      # Rate of deceased individuals resuscitating as zombies
+  n = 0.004,     # Rate of ticks becoming infected
+  U = 1/20,      # Rate of infected ticks dying
+  K = 1/15       # Rate of zombie destruction
+)
+
+
+simulate_mod = simulate_mod(parameters)
+
+head(simulate_mod)
+```
+
+
+
+4. Graphically, represent the infectious dynamics (the curves of the epidemic).
+
+```{r}
+# Remove all objects from the environment
+rm(list=ls())
+
+# Define the differential equations model
+zymb_model <- function(time, state, parms) {
+  with(as.list(c(state, parms)), {
+    N <- S + E + Z + D
+    T1 <- S_T + I_T
+    
+    # Differential equations
+    dS <- -beta * (1 - k) * (S * Z) / N - (beta * k * S * Z) / N - (m * S * I_T) / T1
+    dE <- (beta * k * S * Z) / N + (m * S * I_T) / T1 - (P * E)
+    dZ <- (P * E) + (R * D) - (K * S * Z) / N
+    dD <- (beta * (1 - k) * S * Z) / N - (R * D)
+    dS_T <- (-n * Z * S_T) / N  
+    dI_T <- (n * Z * S_T) / N - (U * I_T)  # Corrected U * I_T
+    
+    list(c(dS, dE, dZ, dD, dS_T, dI_T))
+  })
+}
+
+# Simulation function
+simulate_mod <- function(parameters) {
+  # Initial conditions
+  initial_conditions <- c(
+    S = 799490,  # Susceptible individuals
+    E = 500,     # Exposed individuals
+    Z = 10,      # Zombies
+    D = 0,       # Deceased individuals
+    S_T = 2000000,  # Susceptible ticks
+    I_T = 0       # Infected ticks
+  )
+
+  times <- seq(0, 365, by = 1)  # Time from 0 to 365 days
+
+  # Run the simulation
+  output <- ode(y = initial_conditions, times = times, func = zymb_model, parms = parameters)
+
+  # Convert to a tibble
+  output <- as_tibble(output)
+
+  return(output)
+}
+
+# Define parameters
+parameters <- c(
+  beta = 1/5,   # Rate of zombie attacks
+  k = 1/15,     # Fraction of susceptible individuals who become exposed
+  m = 0.005,    # Rate of tick bites
+  P = 1/12,     # Rate of exposed individuals becoming zombies
+  R = 1/10,     # Rate of deceased individuals resuscitating as zombies
+  n = 0.004,    # Rate of ticks becoming infected
+  U = 1/20,     # Rate of infected ticks dying
+  K = 1/15      # Rate of zombie destruction
+)
+
+# Run simulation
+simul <- simulate_mod(parameters)
+
+# Plot results
+simul %>%
+  pivot_longer(cols = -time, names_to = "Compartment", values_to = "Count") %>%
+  ggplot(aes(x = time, y = Count, color = Compartment)) +
+  geom_line(size = 1) +
+  labs(
+    title = "Infectious Dynamics of the ZYMB Epidemic",
+    x = "Time (Days)",
+    y = "Number of Individuals"
+  ) +
+  theme_minimal()
+
+```
+# Interpretations of the plot 
+
+The plot above shows the infectious dynamics of the "ZYMB Epidemic" over time (in days).
+
+
+1. The Rapid Decline of Susceptible Humans
+
+The number of susceptible humans (S) starts at nearly 2 million but declines sharply as the epidemic spreads. This suggests a highly infectious disease that rapidly moves individuals from the susceptible category into other states, likely exposure, infection, or death. The continuous decline implies that the epidemic is persistent and does not allow for significant recovery or immunity buildup.  
+
+2. The Role of Ticks in Sustaining the Epidemic
+
+The tick population plays a critical role in maintaining the outbreak. Susceptible ticks (S_T) decrease over time, while infected ticks (I_T) steadily rise and stabilize, showing that ticks remain an ongoing reservoir of infection. This means that even if human to human transmission slows, the disease continues to spread through tick bites, preventing the epidemic from fading completely.  
+
+3. The Persistence of Infected or Transformed Individuals
+
+The Z compartment ( zombies ) grows significantly and then stabilizes at a high level, indicating that once individuals enter this state, they do not leave it. This suggests an irreversible condition where a large portion of the population is permanently altered, rather than recovering. This is a key factor in why the epidemic never truly disappears.  
+
+4. The Deadly Early Wave and Long-Term Impact
+
+Diseased (D compartment) rise sharply in the early phase of the outbreak, peak quickly, and then decline, indicating that the most lethal period occurs at the start. However, since the disease still persists through infected ticks and the long term Z population, the epidemic transitions into a more stable but enduring phase rather than completely dying out. This suggests a lasting
+transformation in the affected population.
+
+
+
+
+##5. After 24 hours: 
+    a.	How many individuals are exposed?
+    b.	How many individuals are infected? 
+     c.	How many zombies? 
+    
+```{r}
+ # Extract row where time = 24
+values_24h <- simul %>% filter(time == 24)
+
+# Print the required values
+cat("After 24 hours:\n")
+cat("a. Exposed individuals (E):", values_24h$E, "\n")
+cat("c. Zombies (Z):", values_24h$Z, "\n")
+cat("b. Infected individuals (I):", values_24h$E+values_24h$Z, "\n")
+```
+
+
+
+6. What are the hypotheses of your model? 
+
+My model assumes several key hypotheses, including: 
+
+1.Closed Population: The total number of humans (𝑁) and ticks(T1) remains constant, meaning no new births or external influences
+
+2.Homogeneous Mixing: Every individual has an equal probability of encountering a zombie or an infected tick.
+
+3.Zombie Transmission: Zombies infect susceptible individuals through direct attacks at a rate 
+(\beta), with a fraction k becoming exposed before turning into zombies
+
+4.Instantaneous Effects: Transitions between compartments occur continuously without delays
+
+5.Zombie Destruction: Zombies are eliminated at a rate K, reducing their numbers
+
+6.Progression to Zombies: Exposed individuals (E) transition to zombies (Z) at a rate P
+
+7.Tick-Borne Transmission: Infected ticks ($$I_T$$) can infect susceptible humans (S) through bites at a rate m, contributing to exposure (E).
+
+    a.	Are they reasonable? 
+    
+    
+    Some assumptions, such as zombie attacks and tick-borne infections, are reasonable within a        theoretical epidemic model.
+    
+    - The closed population assumption is unrealistic because migration, births, and naturaldeaths      occur in real outbreaks
+    
+    - The homogeneous mixing assumption is overly simplistic since real populations havestructured      interactions.
+    
+    -The instantaneous effects assumption does not account for incubation periods or behavioral        adaptations over time
+    
+    b.	What do you suggest to improve your model and free yourself from some of the hypotheses       you deem unacceptable?
+
+    To improve my model, i shoul consider:
+    
+1.  Population Changes
+
+   The model assumes a fixed population, but in reality, people are born, die, or move. Adding these factors would make the model more realistic.  
+
+2.  Geographic Spread 
+
+   The model assumes everyone interacts equally, but diseases spread differently in cities versus rural areas. Including movement and location differences would improve accuracy.  
+
+3. Allow Different Disease Progression Speeds 
+
+   Not everyone gets sick at the same rate. Some people take longer to show symptoms or turn into zombies. Adding variation in disease progression would make the model more realistic.  
+
+4. Consider Human Reactions
+
+   People don’t just wait to get infected—they run, fight, or take precautions. The model should include factors like quarantine, military actions, or reduced contact due to fear.  
+
+5.  Randomness 
+
+   Real epidemics are unpredictable. The model currently always produces the same result, but adding randomness would better reflect real-world uncertainty.  
+
+
+
+7.	To go further, consider a quarantine compartment. If individuals are detected on time, they can be sent to quarantine at a rate of Q = 0.04. Who will be impacted by this measure?
+
+
+##### answer
+
+These are the individuals which will be impacted by including quarantine in zymb model
+
+
+1.Exposed Individuals 
+
+With the introduction of quarantine, some individuals who would have directly progressed further in the infection cycle are now diverted into isolation. This reduces the immediate spread, slowing down the overall rate at which the infection advances. Since these individuals are temporarily held in quarantine, the number of new cases in the next stage decreases, altering the overall progression of the outbreak.  
+
+2.Zombies
+
+The growth of this group slows down because fewer individuals transition directly into it. However, since those in quarantine may still progress later, the reduction is more of a delay rather than a complete stop. This change affects how quickly the outbreak spreads and may provide more time for control measures to be implemented.
+
+
+The differential equation of of zymb with quarantine model
+
+$$
+\frac{dS}{dt} = -\beta k S\frac{Z}{N}-\beta (1 - k) S\frac{Z }{N} - m S \frac{I_T}{T1}
+$$
+
+$$
+\frac{dE}{dt} = \beta k S\frac{Z }{N}  + m S\frac{I_T}{T1} - P E - qE
+$$
+
+$$
+\frac{dQ}{dt} = qE - \gamma Q
+$$
+$$
+\frac{dZ}{dt} = P E + R D - K Z + \gamma Q
+$$
+
+$$
+\frac{dD}{dt} = \beta (1 - k) S\frac{Z }{N}- R D
+$$
+
+$$
+\frac{dS_T}{dt} = -n S_T \frac{Z }{N}
+$$
+
+$$
+\frac{dI_T}{dt} = n S_T\frac{Z }{N} - \frac{ I_T}{U}
+$$
+
+
+8.	Answer questions (1, 3, 4, 5, and 6) for the model with the quarantine compartment. Comment on your results.
+
+
+##PART 2
+
+
+1.	Using a flow diagram, schematically represent the ZYMB with quarantine transmission system in the populations. You will consider that an infected individual does not become infectious immediately.
+
+```{r}
+knitr::include_graphics("C:/Users/HP EliteBook/Desktop/MM/zymb model2.png")
+
+```
+
+
+3. Use a deterministic approach to simulate the epidemic that would follow the introduction of 10 zombies.
+
+```{r}
+# Remove all objects from the environment
+rm(list=ls())
+
+# Define the differential equations model with quarantine
+ quarantine_model <- function(time, state, parms) {
+  with(as.list(c(state, parms)), {
+    N <- S + E + Z + D
+    T1 <- S_T + I_T
+    
+    # Differential equations including quarantine
+    dS <- -beta * (1 - k) * (S * Z) / N - (beta * k * S * Z) / N - (m * S * I_T) / T1
+    dE <- (beta * k * S * Z) / N + (m * S * I_T) / T1 - (P * E) - (q * E)
+    dQ <- (q * E) - (gamma * Q)
+    dZ <- (P * E) + (R * D) - (K * Z * S)/N + (gamma * Q)
+    dD <- (beta * (1 - k) * S * Z) / N - (R * D)
+    dS_T <- (-n * Z * S_T) / N  
+    dI_T <- (n * Z * S_T) / N - (I_T / U)  
+    
+    list(c(dS, dE, dQ, dZ, dD, dS_T, dI_T))
+  })
+}
+
+# Simulation function
+simulated <- function(parameters) {
+  # Initial conditions including quarantine
+  initial_conditions <- c(
+    S = 799490,  # Susceptible individuals
+    E = 500,     # Exposed individuals
+    Q = 0,       # Quarantined individuals
+    Z = 10,      # Zombies
+    D = 0,       # Deceased individuals
+    S_T = 2000000,  # Susceptible ticks
+    I_T = 0       # Infected ticks
+  )
+
+  times <- seq(0, 365, by = 1)  # Time from 0 to 365 days
+
+  # Run the simulation
+  output1 <- ode(y = initial_conditions, times = times, func = quarantine_model, parms = parameters)
+
+  # Convert to a tibble
+  output1 <- as_tibble(output1)
+
+  return(output1)
+}
+
+# Define parameters including quarantine transition rates
+parameters <- c(
+  beta = 1/5,   # Rate of zombie attacks
+  k = 1/15,     # Fraction of susceptible individuals who become exposed
+  m = 0.005,    # Rate of tick bites
+  P = 1/12,     # Rate of exposed individuals becoming zombies
+  q = 0.04,     # Rate of exposed individuals going into quarantine
+  gamma = 0.005, # Rate of quarantined individuals becoming zombies
+  R = 1/10,     # Rate of deceased individuals resuscitating as zombies
+  n = 0.004,    # Rate of ticks becoming infected
+  U = 20,     # Rate of infected ticks dying
+  K = 1/15      # Rate of zombie destruction
+)
+
+# Run simulation
+simulate <- simulated(parameters)
+head(simulate)
+```
+
+
+
+
+4. Graphically, represent the infectious dynamics (the curves of the epidemic).
+
+
+
+```{r}
+# Plot results
+simulate %>%
+  pivot_longer(cols = -time, names_to = "Compartment", values_to = "Count") %>%
+  ggplot(aes(x = time, y = Count, color = Compartment)) +
+  geom_line(size = 1) +
+  labs(
+    title = "Infectious Dynamics of the ZYMB Epidemic with Quarantine",
+    x = "Time (Days)",
+    y = "Number of Individuals"
+  ) +
+  theme_minimal()
+
+```
+
+
+##Interpretation of the plot
+
+This plot above illustrates the infectious dynamics of the ZYMB epidemic with a quarantine compartment over time. 
+
+At the beginning, the susceptible population (S) is high, but it declines rapidly as individuals become exposed (E) due to infections from zombies or tick bites. The exposed population (E)* initially rises as more individuals get infected, but later declines as people transition into either the zombie compartment (Z) or quarantine (Q) at a rate of \( q = 0.04 \).
+
+The quarantine compartment (Q) starts at zero but steadily increases as exposed individuals are isolated. This helps slow the spread, but not enough to prevent a rise in the zombie population (Z), which grows rapidly after an initial lag. Eventually, the number of zombies stabilizes, indicating that new zombies are still being created, but at a slower rate.
+
+The deceased population (D) increases consistently, reflecting continuous deaths due to zombie attacks and disease progression. Unlike other compartments, this curve never declines, as the dead remain in the system. 
+
+The tick populations (S_T and I_T)* show interesting dynamics. The susceptible ticks (S_T) start high but decrease as more become infected, leading to a rise in infected ticks (I_T). Over time, the infected tick population also declines, likely due to their limited lifespan.
+
+Thus, quarantine helps in slowing the epidemic but does not completely stop it. The high number of deaths and the persistent zombie population suggest that additional control measures—such as higher quarantine rates, treatment, or tick control—could improve outcomes
+
+
+
+
+## 5. After 24 hours: 
+    a.	How many individuals are exposed?
+    b.	How many individuals are infected? 
+     c.	How many zombies? 
+     
+
+```{r}
+ # Extract row where time = 24
+values_24h <- simulate %>% filter(time == 24)
+
+# Print the required values
+cat("After 24 hours:\n")
+cat("a. Exposed individuals (E):", values_24h$E, "\n")
+cat("c. Zombies (Z):", values_24h$Z, "\n")
+cat("b. Infected individuals (I):", values_24h$E+values_24h$Z+values_24h$Q, "\n")  # Infected individuals are I_T
+
+```
+
+
+
+
+## 6. What are the hypotheses of your model
+
+My model assumes several key hypotheses, including:  
+
+1. Infection spreads through zombie attacks and tick bites as the only transmission pathways.
+
+2. Fixed transition rates govern movement between compartments (e.g., exposure, infection, quarantine).  
+3. Quarantine is fully effective, preventing further transmission from those isolated. 
+
+4. Zombies are destroyed at a constant rate, and some deceased individuals resuscitate as zombies.  
+5. Homogeneous mixing assumes random interactions among individuals, ignoring spatial effects.  
+
+
+
+### (a) Are they reasonable?
+
+Some of my hypotheses are reasonable, while others may oversimplify real-world dynamics:  
+
+- Transmission through zombie attacks and tick bitesis plausible if both human and vector-based transmission exist. However, it may overlook other routes, such as environmental exposure.
+
+- Fixed transition rates do not account for real-world variations, such as behavior changes or seasonal effects.
+
+- Quarantine effectiveness is often overestimated; in reality, some quarantined individuals may still spread the infection
+
+- Constant zombie destruction rates ignore improvements in human resistance strategies over time.  
+- Homogeneous mixing is unrealistic, as individuals tend to interact in structured networks rather than randomly.  
+
+
+### (b) What do you suggest to improve your model and free yourself from some of the hypotheses you deem unacceptable?  
+
+To improve my model, i should consider:  
+
+- Adding environmental transmission to account for exposure beyond direct contact.
+
+- Using dynamic transition rates that change over time, reflecting interventions or social behavior changes.
+
+- Introducing quarantine leakage, where some isolated individuals still contribute to transmission.  
+
+- Allowing adaptive zombie destruction rates that increase with improved human strategies. 
+
+- Incorporating spatial structure or network-based interactions to reflect more realistic human movement and clustering.  
+
+ 
+
